@@ -1,35 +1,116 @@
-<!-- index.html -->
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Form-Reporter Web</title>
-  <link rel="stylesheet" href="style.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Formulaires de candidature</title>
+  <link rel="preload" href="fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="container">
-    <div class="card">
-      <h1>Générateur de rapports</h1>
-      <form id="report-form">
-        <label class="file-input">
-          <span>Fichier Excel</span>
-          <input type="file" name="excel" accept=".xlsx" required />
+  <header class="top">
+    <h1>Formulaires de candidature</h1>
+    <p>Vérifiez la liste, puis créez un formulaire Word par candidat.</p>
+  </header>
+
+  <main class="layout">
+    <section class="files" aria-labelledby="files-title">
+      <h2 id="files-title">Fichiers</h2>
+
+      <div class="drop" data-kind="excel">
+        <input type="file" id="excel" accept=".xlsx" aria-describedby="excel-hint">
+        <label for="excel">
+          <strong>Liste Excel</strong>
+          <span class="file-name" id="excel-hint">Choisissez ou déposez un fichier .xlsx</span>
         </label>
-        <label class="file-input">
-          <span>Modèle Word</span>
-          <input type="file" name="template" accept=".docx" required />
-        </label>
-        <button type="submit" id="generate-btn">Générer</button>
-      </form>
-      <div id="status">
-        <div class="spinner" hidden></div>
-        <p id="message"></p>
       </div>
+
+      <div class="drop" data-kind="template">
+        <input type="file" id="template" accept=".docx" aria-describedby="template-hint">
+        <label for="template">
+          <strong>Modèle Word</strong>
+          <span class="file-name" id="template-hint">Choisissez ou déposez un fichier .docx</span>
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" id="remember"> Garder ce modèle sur cet ordinateur</label>
+
+      <div id="template-warnings" class="note" hidden>
+        <h3>À vérifier dans le modèle</h3>
+        <ul></ul>
+      </div>
+
+      <details class="help">
+        <summary>Préparer les fichiers</summary>
+        <p><a href="exemples/liste-exemple.xlsx" download>Télécharger une liste d'exemple</a><br>
+           <a href="exemples/modele-exemple.docx" download>Télécharger un modèle d'exemple</a></p>
+        <h3>Liste Excel</h3>
+        <p>Les en-têtes sont à la ligne 2 et les candidats commencent à la ligne 3. Ces huit colonnes sont requises, dans n'importe quel ordre. Sous chaque colonne, la balise à écrire dans le modèle Word.</p>
+        <dl>
+          <div><dt>Nom du candidat</dt><dd>&lt;&lt;NOM&gt;&gt;</dd></div>
+          <div><dt>Statut</dt><dd>&lt;&lt;STATUT&gt;&gt;</dd></div>
+          <div><dt>Département</dt><dd>&lt;&lt;POSTE&gt;&gt;</dd></div>
+          <div><dt>Date prise de références</dt><dd>&lt;&lt;DATE_PR&gt;&gt;</dd></div>
+          <div><dt>Date entrevue personne</dt><dd>&lt;&lt;DATE_ENT_PERS&gt;&gt;</dd></div>
+          <div><dt>Date entrevue téléphonique</dt><dd>&lt;&lt;DATE_ENT_TEL&gt;&gt;</dd></div>
+          <div><dt>Candidature retenue ou non</dt><dd>cases Oui/Non</dd></div>
+          <div><dt>Candidat rejoint oui/non</dt><dd>cases Oui/Non</dd></div>
+        </dl>
+        <h3>Cases Oui/Non</h3>
+        <p>Dans le modèle, écrivez la question et les deux cases sur la même ligne :</p>
+        <p class="sample">Candidat retenu : ☐ Oui ☐ Non<br>Message laissé : ☐ Oui ☐ Non</p>
+        <p>La balise &lt;&lt;MSG_DATE&gt;&gt; donne la date d'entrevue téléphonique si le candidat a été rejoint.</p>
+      </details>
+    </section>
+
+    <section class="register" aria-labelledby="list-title">
+      <div id="empty" class="empty">
+        <h2>Aucune liste ouverte</h2>
+        <p>Choisissez votre liste Excel. Les candidats s'affichent ici avec les cases telles qu'elles seront cochées dans leur formulaire.</p>
+        <p>Première utilisation ? <a href="exemples/liste-exemple.xlsx" download>Essayez avec la liste d'exemple</a>.</p>
+      </div>
+
+      <div id="review" hidden>
+        <h2 id="list-title" tabindex="-1">Candidats</h2>
+        <div class="tools">
+          <fieldset class="tabs">
+            <legend class="sr">Afficher</legend>
+          </fieldset>
+          <div class="find">
+            <label class="sr" for="search">Rechercher un candidat</label>
+            <input type="search" id="search" placeholder="Rechercher un nom">
+            <label class="sr" for="department">Département</label>
+            <select id="department"></select>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th class="pick"><input type="checkbox" id="pick-all" aria-label="Sélectionner tous les candidats affichés"></th>
+              <th scope="col">Candidat</th>
+              <th scope="col">Retenu</th>
+              <th scope="col">Rejoint</th>
+              <th scope="col">Entrevues</th>
+              <th scope="col">Références</th>
+              <th scope="col"><span class="sr">Formulaire</span></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="no-match" class="no-match" hidden>Aucun candidat ne correspond. <button type="button" class="link" id="reset">Tout afficher</button></p>
+      </div>
+    </section>
+  </main>
+
+  <div class="bar" id="bar">
+    <div class="bar-text">
+      <p id="selection"></p>
+      <p id="message" role="status"></p>
     </div>
+    <button type="button" id="cancel" class="secondary" hidden>Annuler</button>
+    <button type="button" id="create" class="primary" aria-disabled="true">Créer les formulaires</button>
   </div>
+
   <script src="script.js"></script>
 </body>
 </html>
