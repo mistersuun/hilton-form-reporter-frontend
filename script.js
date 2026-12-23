@@ -37,7 +37,10 @@ form.addEventListener('submit', async e => {
     a.remove();
     URL.revokeObjectURL(url);
 
-    message.textContent = 'Téléchargement prêt !';
+    const failed = Number(resp.headers.get('X-Forms-Failed'));
+    message.textContent = failed
+      ? `Téléchargement prêt, mais ${failed} formulaire(s) n'ont pas pu être créés. Voir ERREURS.txt dans le fichier ZIP.`
+      : 'Téléchargement prêt !';
   } catch (err) {
     console.error(err);
     message.textContent = 'Erreur : ' + err.message;
